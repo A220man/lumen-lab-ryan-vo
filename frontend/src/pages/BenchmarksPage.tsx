@@ -1,4 +1,4 @@
-// Benchmarks page - placeholder
+// Benchmarks page - benchmark run/create/results views
 import { useState, useEffect } from 'react'
 import { api } from '../api/client'
 
@@ -13,6 +13,8 @@ export function BenchmarksPage() {
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showForm, setShowForm] = useState(false)
+  const [benchmarkName, setBenchmarkName] = useState('')
 
   useEffect(() => {
     fetchBenchmarks()
@@ -32,7 +34,9 @@ export function BenchmarksPage() {
 
   const handleRunBenchmark = async () => {
     try {
-      await api.post('/api/v1/benchmarks', { name: 'New Benchmark' })
+      await api.post('/api/v1/benchmarks', { name: benchmarkName.trim() || 'Unnamed Benchmark' })
+      setBenchmarkName('')
+      setShowForm(false)
       fetchBenchmarks()
     } catch (err) {
       setError('Failed to create benchmark')
@@ -56,17 +60,41 @@ export function BenchmarksPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h1>Benchmarks</h1>
-        <button className="btn btn-primary" onClick={handleRunBenchmark} disabled={loading}>
-          Run Benchmark
+        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+          {showForm ? 'Cancel' : 'Run Benchmark'}
         </button>
       </div>
+
+      {showForm && (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
+                Benchmark Name
+              </label>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Enter benchmark name"
+                value={benchmarkName}
+                onChange={(e) => setBenchmarkName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleRunBenchmark()}
+                style={{ width: '100%' }}
+              />
+            </div>
+            <button className="btn btn-primary" onClick={handleRunBenchmark}>
+              Start
+            </button>
+          </div>
+        </div>
+      )}
 
       {benchmarks.length === 0 ? (
         <div className="card empty-state">
           <div className="empty-state-icon">📊</div>
           <h3>No benchmarks yet</h3>
           <p>Run your first benchmark to analyze driver latency.</p>
-          <button className="btn btn-primary" onClick={handleRunBenchmark} style={{ marginTop: '1rem' }}>
+          <button className="btn btn-primary" onClick={() => setShowForm(true)} style={{ marginTop: '1rem' }}>
             Run Benchmark
           </button>
         </div>
