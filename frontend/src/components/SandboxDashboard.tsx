@@ -35,7 +35,7 @@ export function SandboxDashboard() {
   const handleDelete = async (id: string) => {
     try {
       await api.delete(`/api/v1/sandboxes/${id}`)
-      fetchSandboxes()
+      setSandboxes(prev => prev.filter(s => s.id !== id))
     } catch (err) {
       setError('Failed to delete sandbox')
     }
