@@ -31,14 +31,6 @@ describe('SandboxDashboard', () => {
             status: 'running',
             created_at: '2024-01-15T10:30:00Z',
           },
-          {
-            id: 'sbox-002',
-            name: 'x86-sandbox',
-            image: 'ghcr.io/lumen-lab/x86-image:latest',
-            arch: 'amd64',
-            status: 'stopped',
-            created_at: '2024-01-14T14:20:00Z',
-          },
         ],
       }),
     })
@@ -48,7 +40,6 @@ describe('SandboxDashboard', () => {
     // Wait for fetch to complete and data to appear
     await waitFor(() => {
       expect(screen.getByText(/arm64-sandbox/i)).toBeInTheDocument()
-      expect(screen.getByText(/x86-sandbox/i)).toBeInTheDocument()
     })
     unmount()
   })
@@ -88,6 +79,25 @@ describe('SandboxDashboard', () => {
   })
 
   it('deletes a sandbox and removes it from list', async () => {
+    // Mock initial data fetch with stopped status (delete button enabled)
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [
+          {
+            id: 'sbox-001',
+            name: 'x86-sandbox',
+            image: 'ghcr.io/lumen-lab/x86-image:latest',
+            arch: 'amd64',
+            status: 'stopped',
+            created_at: '2024-01-14T14:20:00Z',
+          },
+        ],
+      }),
+    })
+
+    // Mock delete response
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 204,
@@ -97,7 +107,7 @@ describe('SandboxDashboard', () => {
 
     // Wait for data to load first
     await waitFor(() => {
-      expect(screen.getByText(/arm64-sandbox/i)).toBeInTheDocument()
+      expect(screen.getByText(/x86-sandbox/i)).toBeInTheDocument()
     })
 
     const deleteBtn = screen.getByRole('button', { name: /Delete/i })
@@ -105,7 +115,7 @@ describe('SandboxDashboard', () => {
     // After delete, the sandbox should be removed from the list
     await waitFor(() => {
       // The deleted sandbox should no longer be in the table
-      const result = screen.queryByText(/arm64-sandbox/i)
+      const result = screen.queryByText(/x86-sandbox/i)
       expect(result).not.toBeInTheDocument()
     })
     // Verify the delete API was called

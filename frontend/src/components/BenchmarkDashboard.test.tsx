@@ -71,6 +71,19 @@ describe('BenchmarkDashboard', () => {
   })
 
   it('cancels a running benchmark and removes it from list', async () => {
+    // Mock initial data fetch
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [
+          { id: 'bench-001', name: 'latency-test', status: 'running', created_at: '2024-01-15T10:30:00Z', max_latency_ms: 150 },
+          { id: 'bench-002', name: 'click-test', status: 'completed', created_at: '2024-01-14T14:20:00Z', max_latency_ms: 85 },
+        ],
+      }),
+    })
+
+    // Mock cancel response
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
