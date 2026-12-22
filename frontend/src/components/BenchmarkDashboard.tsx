@@ -15,6 +15,7 @@ export function BenchmarkDashboard() {
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     fetchBenchmarks()
@@ -29,6 +30,19 @@ export function BenchmarkDashboard() {
       setError('Failed to load benchmarks')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleCreate = async (name: string) => {
+    setCreating(true)
+    try {
+      const newBenchmark = await api.post<Benchmark>('/api/v1/benchmarks', { name })
+      setBenchmarks(prev => [newBenchmark, ...prev])
+      setCreating(false)
+      fetchBenchmarks()
+    } catch (err) {
+      setError('Failed to create benchmark')
+      setCreating(false)
     }
   }
 
@@ -67,6 +81,16 @@ export function BenchmarkDashboard() {
   return (
     <div>
       <h1 style={{ marginBottom: '1.5rem' }}>Benchmark Runs</h1>
+
+      <div style={{ marginBottom: '1.5rem' }}>
+        <button
+          className="btn btn-primary"
+          onClick={() => handleCreate('New Benchmark')}
+          disabled={creating}
+        >
+          {creating ? 'Creating…' : 'New Benchmark'}
+        </button>
+      </div>
 
       <div className="card">
         <div className="table-container">

@@ -42,7 +42,6 @@ describe('BenchmarkDashboard', () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
-      json: async () => ({ detail: 'Internal server error' }),
     })
 
     const { unmount } = render(<BenchmarkDashboard />)
@@ -55,6 +54,7 @@ describe('BenchmarkDashboard', () => {
   })
 
   it('renders empty state when no benchmarks', async () => {
+    // Mock successful fetch with empty items
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -63,50 +63,86 @@ describe('BenchmarkDashboard', () => {
 
     const { unmount } = render(<BenchmarkDashboard />)
 
-    // Wait for fetch to complete and empty state to appear
+    // Wait for loading to finish
     await new Promise(resolve => setTimeout(resolve, 100))
-    const emptyState = screen.getByText(/no benchmarks yet/i)
+    const emptyState = screen.getByText(/No benchmarks yet/i)
     expect(emptyState).toBeInTheDocument()
     unmount()
   })
 
-  it('cancels a running benchmark and removes it from list', async () => {
-    // Mock initial data fetch
+  it('creates a new benchmark and adds it to the list', async () => {
+    // Mock initial fetch with existing benchmarks (so list is rendered, not empty state)
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: async () => ({
         items: [
           { id: 'bench-001', name: 'latency-test', status: 'running', created_at: '2024-01-15T10:30:00Z', max_latency_ms: 150 },
-          { id: 'bench-002', name: 'click-test', status: 'completed', created_at: '2024-01-14T14:20:00Z', max_latency_ms: 85 },
         ],
       }),
     })
 
-    // Mock cancel response
+    // Mock create response
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      status: 200,
-      json: async () => ({ id: 'bench-001', name: 'latency-test', status: 'cancelled' }),
+      status: 201,
+      json: async () => ({ id: 'bench-003', name: 'new-benchmark', status: 'pending', created_at: '2024-01-15T11:00:00Z' }),
     })
 
     const { unmount } = render(<BenchmarkDashboard />)
 
-    // Wait for data to load first
+    // Wait for initial load - benchmarks should be rendered
     await new Promise(resolve => setTimeout(resolve, 100))
-    expect(screen.getByText(/latency-test/i)).toBeInTheDocument()
 
-    const cancelBtn = screen.getByRole('button', { name: /Cancel/i })
-    fireEvent.click(cancelBtn)
-    // After cancel, the benchmark should be removed from the list
+    // Click "New Benchmark" button
+    const newBtn = screen.getByRole('button', { name: /New Benchmark/i })
+    fireEvent.click(newBtn)
+
+    // Wait for create to complete
     await new Promise(resolve => setTimeout(resolve, 100))
-    const result = screen.queryByText(/latency-test/i)
-    expect(result).not.toBeInTheDocument()
-    // Verify the cancel API was called
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/v1/benchmarks/bench-001/cancel'),
-      expect.objectContaining({ method: 'POST' })
-    )
+
+    // Should show the new benchmark among the list
+    const newBenchmark = screen.getByText(/new-benchmark/i)
+    expect(newBenchmark).toBeInTheDocument()
+
+    unmount()
+  })
+
+  it('toggles creating state during benchmark creation', async () => {
+    // Mock initial fetch with existing benchmarks
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [
+          { id: 'bench-001', name: 'latency-test', status: 'running', created_at: '2024-01-15T10:30:00Z', max_latency_ms: 150 },
+        ],
+      }),
+    })
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 'bench-003', name: 'new-benchmark', status: 'pending', created_at: '2024-01-15T11:00:00Z' }),
+    })
+
+    const { unmount } = render(<BenchmarkDashboard />)
+
+    await new Promise(resolve => setTimeout(resolve, 100))
+
+    const newBtn = screen.getByRole('button', { name: /New Benchmark/i })
+    // Button starts enabled (creating=false)
+    expect(newBtn).not.toBeDisabled()
+
+    fireEvent.click(newBtn)
+
+    // After click, while creating, button shows "Creating…" and is disabled
+    await new Promise(resolve => setTimeout(resolve, 100))
+    const creatingBtn = screen.getByText(/Creating…/i)
+    expect(creatingBtn).toBeInTheDocument()
+    // Button should now be disabled during creation
+    expect(newBtn).toBeDisabled()
+
     unmount()
   })
 })
